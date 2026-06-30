@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>臨時通行證申請系統</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .page-transition {
+            transition: opacity 0.2s ease-in-out, transform 0.2s ease-in-out;
+        }
+        .hidden-page {
+            display: none;
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        .active-page {
+            display: block;
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .success-animation {
+            animation: bounce 0.5s ease-in-out;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen font-sans">
+
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-5xl mx-auto px-4">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-2">
+                    <span class="font-bold text-xl text-slate-800 tracking-tight">通行證系統</span>
+                </div>
+                
+                <div class="flex bg-slate-100 p-1 rounded-xl">
+                    <button onclick="showPage('apply')" id="btn-apply" 
+                        class="px-6 py-2 rounded-lg text-sm font-bold transition-all duration-200 shadow-sm bg-white text-blue-600">
+                        申請登記
+                    </button>
+                    <button onclick="showPage('admin')" id="btn-admin" 
+                        class="px-6 py-2 rounded-lg text-sm font-bold transition-all duration-200 text-slate-500 hover:text-slate-700">
+                        管理後台
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要內容區 -->
+    <main class="max-w-6xl mx-auto p-4 md:p-8">
+        
+        <div id="page-apply" class="page-transition active-page space-y-8">
+            <div class="max-w-md mx-auto">
+                <div class="bg-white rounded-3xl shadow-xl shadow-slate-200/60 p-8 border border-slate-100">
+                    <div class="text-center mb-8">
+                        <h2 class="text-3xl font-extrabold text-slate-800">臨時通行證申請</h2>
+                        <p class="text-slate-500 mt-3 font-medium">請填寫通行資訊</p>
+                    </div>
+
+                    <form id="applyForm" onsubmit="handleApply(event)" class="space-y-5">
+                        <div class="space-y-1.5">
+                            <label class="text-sm font-bold text-slate-700 ml-1">姓名</label>
+                            <input type="text" id="name" required placeholder="例如：王小明" 
+                                class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-4 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all">
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="text-sm font-bold text-slate-700 ml-1">身分證後六碼</label>
+                            <input type="text" id="idLastSix" required pattern="\d{6}" maxlength="6" inputmode="numeric" placeholder="請輸入 6 位數字"
+                                class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-4 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all font-mono tracking-widest">
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="space-y-1.5">
+                                <label class="text-sm font-bold text-slate-700 ml-1">開始日期</label>
+                                <input type="date" id="startDate" required 
+                                    class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-4 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all text-sm">
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="text-sm font-bold text-slate-700 ml-1">結束日期</label>
+                                <input type="date" id="endDate" required 
+                                    class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-4 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all text-sm">
+                            </div>
+                        </div>
+
+                        <button type="submit" id="submitBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-blue-200 transition-all active:scale-[0.98] text-lg mt-4 disabled:bg-slate-400">
+                            送出申請資料
+                        </button>
+                    </form>
+                </div>
+
+                <div class="mt-12 bg-slate-200/50 rounded-3xl p-6 border border-dashed border-slate-300">
+                    <h3 class="text-sm font-bold text-slate-600 mb-4 text-center">已有申請？快速查詢狀態</h3>
+                    <div class="flex space-x-2">
+                        <input type="text" id="queryId" maxlength="6" placeholder="輸入身分證後六碼" 
+                            class="flex-1 px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-mono">
+                        <button onclick="checkStatus()" class="bg-slate-700 text-white px-6 py-3 rounded-xl text-sm font-bold hover:bg-slate-800 transition-all">
+                            查詢
+                        </button>
+                    </div>
+                    <div id="queryResult" class="mt-4 text-center text-sm hidden"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-admin" class="page-transition hidden-page">
+            <div class="bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 overflow-hidden">
+                <div class="p-6 md:p-8 border-b border-slate-50 flex flex-col md:flex-row md:items-center justify-between gap-6 bg-slate-50/50">
+                    <div>
+                        <h2 class="text-2xl font-black text-slate-800 tracking-tight">管理員後台確認</h2>
+                        <p class="text-slate-500 text-sm mt-1">系統即時同步雲端資料</p>
+                    </div>
+                    
+                    <div class="relative w-full md:w-80">
+                        <input type="text" id="search" oninput="renderAdminList()" placeholder="搜尋姓名或證件碼..." 
+                            class="w-full px-5 py-3 rounded-2xl border border-slate-200 focus:ring-4 focus:ring-blue-100 outline-none transition-all text-sm">
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="text-slate-400 text-xs uppercase tracking-wider font-bold">
+                                <th class="px-6 py-5">登錄時間</th>
+                                <th class="px-6 py-5">姓名</th>
+                                <th class="px-6 py-5">身分證後六碼</th>
+                                <th class="px-6 py-5">有效區間</th>
+                                <th class="px-6 py-5 text-center">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminTableBody" class="divide-y divide-slate-50"></tbody>
+                    </table>
+                </div>
+                
+                <div id="noData" class="hidden py-24 text-center text-slate-300">
+                    <p class="text-lg font-medium">目前尚無申請資料</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 成功提示彈窗 -->
+    <div id="successModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center hidden z-[100] px-4">
+        <div class="bg-white rounded-3xl p-10 max-w-xs w-full text-center shadow-2xl success-animation">
+            <h3 class="text-2xl font-black text-slate-800">申請成功</h3>
+            <p class="text-slate-500 mt-3 mb-8 font-medium">資料已存入雲端，管理人員將會處理您的申請。</p>
+            <button onclick="closeModal()" class="w-full bg-slate-800 hover:bg-black text-white py-4 rounded-2xl font-bold transition-all">
+                了解，關閉視窗
+            </button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, addDoc, getDoc, getDocs, updateDoc, deleteDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Firebase 配置
+	const firebaseConfig = {
+	  apiKey: "AIzaSyCTR74lota2PFvVfnQMILFC3iVrr6fIiVA",
+	  authDomain: "temporary-pass-bf496.firebaseapp.com",
+	  projectId: "temporary-pass-bf496",
+	  storageBucket: "temporary-pass-bf496.firebasestorage.app",
+	  messagingSenderId: "366792573215",
+	  appId: "1:366792573215:web:30414defd854e1c51e302a",
+	  measurementId: "G-XEV8N18BVJ"
+	};
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'pass-system-default';
+
+        let user = null;
+        let applications = [];
+
+        // 初始化身份驗證
+        const initAuth = async () => {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+        };
+
+        onAuthStateChanged(auth, (u) => {
+            user = u;
+            if (user) {
+                setupRealtimeListener();
+            }
+        });
+
+        initAuth();
+
+        // 監聽雲端資料變化
+        const setupRealtimeListener = () => {
+            const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'applications');
+            // 注意：Rule 2 限制不能使用複合查詢，所以我們在前端過濾過期資料
+            onSnapshot(colRef, (snapshot) => {
+                const rawData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                
+                // 自動清理過期資料 (Rule: 結束日期小於今天則不顯示)
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                
+                applications = rawData.filter(app => {
+                    const end = new Date(app.endDate);
+                    end.setHours(0, 0, 0, 0);
+                    const isExpired = end < today;
+                    
+                    // 如果在後台發現過期資料，異步將其從資料庫刪除
+                    if (isExpired) {
+                        deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'applications', app.id));
+                    }
+                    return !isExpired;
+                });
+
+                if (document.getElementById('page-admin').classList.contains('active-page')) {
+                    renderAdminList();
+                }
+            }, (error) => console.error("Snapshot error:", error));
+        };
+
+        // 提交申請
+        window.handleApply = async (event) => {
+            event.preventDefault();
+            if (!user) return;
+
+            const name = document.getElementById('name').value;
+            const idLastSix = document.getElementById('idLastSix').value;
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+
+            if (new Date(endDate) < new Date(startDate)) {
+                alert('結束日期不能早於開始日期');
+                return;
+            }
+
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.innerText = "傳送中...";
+
+            try {
+                const now = new Date();
+                const timeStr = now.toLocaleTimeString('zh-TW', { hour12: false });
+                
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'applications'), {
+                    name: name.trim(),
+                    idLastSix: idLastSix,
+                    startDate: startDate,
+                    endDate: endDate,
+                    time: timeStr,
+                    timestamp: now.getTime(),
+                    isConfirmed: false,
+                    createdBy: user.uid
+                });
+
+                document.getElementById('successModal').classList.remove('hidden');
+                event.target.reset();
+                resetDates();
+            } catch (e) {
+                alert("提交失敗，請檢查網路連線");
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerText = "送出申請資料";
+            }
+        };
+
+        // 標記完成
+        window.markAsDone = async (docId) => {
+            if (!user) return;
+            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'applications', docId);
+            await updateDoc(docRef, { isConfirmed: true });
+        };
+
+        // 查詢功能
+        window.checkStatus = () => {
+            const queryId = document.getElementById('queryId').value;
+            const resultDiv = document.getElementById('queryResult');
+            
+            if (!queryId || queryId.length !== 6) {
+                resultDiv.innerHTML = '<span class="text-red-500 font-bold">請輸入正確的 6 位數字</span>';
+                resultDiv.classList.remove('hidden');
+                return;
+            }
+
+            // 在目前同步的 applications 中尋找
+            const record = applications.find(app => app.idLastSix === queryId);
+            
+            if (record) {
+                const statusText = record.isConfirmed ? 
+                    '<span class="text-green-600 font-bold">● 已核准處理完成</span>' : 
+                    '<span class="text-amber-500 font-bold">○ 申請處理中</span>';
+                resultDiv.innerHTML = `
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+                        <p class="text-slate-800 font-bold">${record.name}</p>
+                        <p class="text-[10px] text-slate-400 mt-1">有效區間: ${record.startDate} ~ ${record.endDate}</p>
+                        <div class="mt-2 pt-2 border-t border-slate-100">${statusText}</div>
+                    </div>
+                `;
+            } else {
+                resultDiv.innerHTML = '<span class="text-slate-500">找不到相符的申請紀錄 (可能已過期或未登錄)</span>';
+            }
+            resultDiv.classList.remove('hidden');
+        };
+
+        // 渲染管理清單
+        window.renderAdminList = () => {
+            const tbody = document.getElementById('adminTableBody');
+            const searchTerm = document.getElementById('search').value.toLowerCase();
+            const noData = document.getElementById('noData');
+
+            let filteredApps = [...applications].sort((a, b) => b.timestamp - a.timestamp);
+
+            if (searchTerm) {
+                filteredApps = filteredApps.filter(app => 
+                    app.name.toLowerCase().includes(searchTerm) || 
+                    app.idLastSix.includes(searchTerm)
+                );
+            }
+
+            if (filteredApps.length === 0) {
+                tbody.innerHTML = '';
+                noData.classList.remove('hidden');
+                return;
+            }
+
+            noData.classList.add('hidden');
+            tbody.innerHTML = filteredApps.map(app => `
+                <tr class="transition-all ${app.isConfirmed ? 'bg-green-50/30' : 'hover:bg-slate-50'}">
+                    <td class="px-6 py-5 text-sm text-slate-400 font-mono">${app.time}</td>
+                    <td class="px-6 py-5 text-slate-800 font-bold">${app.name}</td>
+                    <td class="px-6 py-5 text-slate-500 font-mono tracking-wider">${app.idLastSix}</td>
+                    <td class="px-6 py-5 text-xs text-slate-600">
+                        <div class="bg-slate-100 px-2 py-1 rounded border border-slate-200 inline-block font-mono">
+                            ${app.startDate} 至 ${app.endDate}
+                        </div>
+                    </td>
+                    <td class="px-6 py-5 text-center">
+                        ${app.isConfirmed ? 
+                            `<span class="bg-green-100 text-green-700 px-4 py-2 rounded-lg text-xs font-black">已完成</span>` : 
+                            `<button onclick="markAsDone('${app.id}')" 
+                                class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-xs font-bold transition-all shadow-md shadow-blue-100 active:scale-95">
+                                確認處理完成
+                             </button>`
+                        }
+                    </td>
+                </tr>
+            `).join('');
+        };
+
+        // 切換頁面
+        window.showPage = (pageId) => {
+            const pageApply = document.getElementById('page-apply');
+            const pageAdmin = document.getElementById('page-admin');
+            const btnApply = document.getElementById('btn-apply');
+            const btnAdmin = document.getElementById('btn-admin');
+
+            if (pageId === 'apply') {
+                pageApply.className = 'page-transition active-page space-y-8';
+                pageAdmin.className = 'page-transition hidden-page';
+                btnApply.className = 'px-6 py-2 rounded-lg text-sm font-bold transition-all shadow-sm bg-white text-blue-600';
+                btnAdmin.className = 'px-6 py-2 rounded-lg text-sm font-bold transition-all text-slate-500 hover:text-slate-700';
+            } else {
+                pageApply.className = 'page-transition hidden-page';
+                pageAdmin.className = 'page-transition active-page';
+                btnAdmin.className = 'px-6 py-2 rounded-lg text-sm font-bold transition-all shadow-sm bg-white text-blue-600';
+                btnApply.className = 'px-6 py-2 rounded-lg text-sm font-bold transition-all text-slate-500 hover:text-slate-700';
+                renderAdminList();
+            }
+        };
+
+        window.closeModal = () => document.getElementById('successModal').classList.add('hidden');
+
+        const resetDates = () => {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('startDate').value = today;
+            document.getElementById('endDate').value = today;
+        };
+        resetDates();
+    </script>
+</body>
+</html>
